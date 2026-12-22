@@ -21,7 +21,7 @@ La mascota cambia de pose sola, según la herramienta que Claude usa en ese mome
 | <img src="img/pose-waiting.gif" width="96" alt="waiting"><br>**Te toca a ti:** Claude te ha hecho una pregunta | <img src="img/pose-error.gif" width="96" alt="error"><br>**Problemas:** tres errores seguidos | <img src="img/pose-slow.gif" width="96" alt="slow"><br>**Acción lenta:** lleva más de 60 segundos | <img src="img/pose-done.gif" width="96" alt="done"><br>**Terminado:** Claude acaba de terminar |
 | <img src="img/pose-sleep.gif" width="96" alt="sleep"><br>**Duerme:** inactiva desde hace más de 4 minutos | <img src="img/pose-context-60.gif" width="96" alt="context-60"><br>**Contexto desde el 50 %:** halo amarillo | <img src="img/pose-context-78.gif" width="96" alt="context-78"><br>**Contexto desde el 70 %:** halo naranja, preocupada | <img src="img/pose-context-95.gif" width="96" alt="context-95"><br>**Contexto desde el 85 %:** halo rojo, mareada. Es hora de `/compact` o de un chat nuevo |
 
-El halo indica siempre lo lleno que está el contexto: verde, amarillo, naranja, rojo. Se vuelve blanco y parpadea cuando Claude te espera.
+El halo indica siempre lo lleno que está el contexto: verde, amarillo, naranja, rojo. También se vuelve rojo tras tres errores seguidos, y parpadea en blanco cuando Claude te espera.
 
 Donde la mascota animada no está disponible, la sustituye una cara de texto que cambia de expresión con el contexto: `(^_^)` por debajo del 25 %, `(•_•)` por debajo del 70 %, `(°o°)` por debajo del 85 %, `(×_×)` a partir de ahí.
 
@@ -58,7 +58,7 @@ Después abre un chat nuevo de Claude Code. El instalador copia los archivos en 
 | `--no-mascot` | Solo la cara de texto |
 | `--force` | Sustituye una barra de estado existente |
 
-Para cambiar el idioma más tarde, edita `~/.claude/hud/config.json`. Para desinstalar, quita `statusLine` de `~/.claude/settings.json` y borra `~/.claude/hud`.
+Para cambiar el idioma u ocultar tu nombre más tarde, edita `lang` y `showName` en `~/.claude/hud/config.json`. Para desinstalar, quita `statusLine` de `~/.claude/settings.json` y borra `~/.claude/hud`.
 
 ## Compatibilidad
 
@@ -75,7 +75,7 @@ La mascota es una ventana transparente colocada sobre la consola clásica, que l
 - Nada sale de tu ordenador: el código no hace peticiones de red.
 - Lee archivos locales de Claude Code: transcripciones, sesiones abiertas y `.claude.json`, del que solo toma el nombre del plan (y tu nombre, si lo pides). Nunca abre el archivo de credenciales.
 - La mascota lee el borde izquierdo del texto de la consola para encontrar su sitio, y la posición del ratón para seguirlo con la mirada. No guarda ninguna de las dos cosas.
-- Solo escribe pequeños contadores en la carpeta `cc-hud` de la carpeta temporal: identificadores de chat, número de tokens, nombres de skills y nombre del plan, nunca el texto de los mensajes.
+- Solo escribe pequeños contadores en la carpeta `cc-hud` de la carpeta temporal: identificadores de chat, número de tokens, nombres de skills, nombre del plan y, solo con `--show-name`, tu nombre. Nunca el texto de los mensajes ni los nombres de proyectos.
 - El panel muestra el nombre de la carpeta y la rama git: compruébalos antes de compartir una captura.
 
 ## Cómo funciona

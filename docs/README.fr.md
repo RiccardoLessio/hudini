@@ -21,7 +21,7 @@ La mascotte change de pose toute seule, selon l'outil que Claude utilise à cet 
 | <img src="img/pose-waiting.gif" width="96" alt="waiting"><br>**À vous de jouer :** Claude vous a posé une question | <img src="img/pose-error.gif" width="96" alt="error"><br>**Problème :** trois erreurs de suite | <img src="img/pose-slow.gif" width="96" alt="slow"><br>**Action longue :** en cours depuis plus de 60 secondes | <img src="img/pose-done.gif" width="96" alt="done"><br>**Terminé :** Claude vient de finir |
 | <img src="img/pose-sleep.gif" width="96" alt="sleep"><br>**Dort :** inactif depuis plus de 4 minutes | <img src="img/pose-context-60.gif" width="96" alt="context-60"><br>**Contexte dès 50 % :** halo jaune | <img src="img/pose-context-78.gif" width="96" alt="context-78"><br>**Contexte dès 70 % :** halo orange, inquiète | <img src="img/pose-context-95.gif" width="96" alt="context-95"><br>**Contexte dès 85 % :** halo rouge, étourdie. C'est le moment de `/compact` ou d'une nouvelle conversation |
 
-Le halo indique toujours le remplissage du contexte : vert, jaune, orange, rouge. Il devient blanc et clignote quand Claude vous attend.
+Le halo indique toujours le remplissage du contexte : vert, jaune, orange, rouge. Il devient aussi rouge après trois erreurs de suite, et clignote en blanc quand Claude vous attend.
 
 Là où la mascotte animée n'est pas disponible, un visage en caractères la remplace et change d'expression avec le contexte : `(^_^)` sous 25 %, `(•_•)` sous 70 %, `(°o°)` sous 85 %, `(×_×)` au-delà.
 
@@ -58,7 +58,7 @@ Ouvrez ensuite une nouvelle conversation Claude Code. L'installateur copie les f
 | `--no-mascot` | Visage en caractères uniquement |
 | `--force` | Remplace une barre d'état existante |
 
-Pour changer de langue ensuite, modifiez `~/.claude/hud/config.json`. Pour désinstaller, retirez `statusLine` de `~/.claude/settings.json` et supprimez `~/.claude/hud`.
+Pour changer de langue ou masquer votre prénom ensuite, modifiez `lang` et `showName` dans `~/.claude/hud/config.json`. Pour désinstaller, retirez `statusLine` de `~/.claude/settings.json` et supprimez `~/.claude/hud`.
 
 ## Compatibilité
 
@@ -75,7 +75,7 @@ La mascotte est une fenêtre transparente posée sur la console classique, que l
 - Rien ne sort de votre ordinateur : le code ne fait aucune requête réseau.
 - Il lit des fichiers locaux de Claude Code : transcriptions, sessions ouvertes et `.claude.json`, dont il ne retient que le nom du forfait (et votre prénom, si vous le demandez). Il n'ouvre jamais le fichier des identifiants.
 - La mascotte lit le bord gauche du texte de la console pour trouver sa place, et la position de la souris pour la suivre des yeux. Elle ne conserve ni l'un ni l'autre.
-- Il n'écrit que de petits compteurs dans le dossier `cc-hud` du dossier temporaire : identifiants de conversation, nombres de tokens, noms de skills et nom du forfait, jamais le texte des messages.
+- Il n'écrit que de petits compteurs dans le dossier `cc-hud` du dossier temporaire : identifiants de conversation, nombres de tokens, noms de skills, nom du forfait et, uniquement avec `--show-name`, votre prénom. Jamais le texte des messages ni les noms de projets.
 - Le panneau affiche le nom du dossier et la branche git : vérifiez-les avant de partager une capture.
 
 ## Fonctionnement

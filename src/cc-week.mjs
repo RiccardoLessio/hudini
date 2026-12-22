@@ -10,12 +10,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 const start = Number(process.argv[2]);
 if (!Number.isFinite(start)) process.exit(1);
 const pctIn = process.argv[3] ? Number(process.argv[3]) : NaN;
 const active = process.argv[4] === "1", plan = process.argv[5] || "";
-const CACHE = path.join(os.tmpdir(), "cc-hud");
+const CACHE = path.join(os.tmpdir(), process.platform === "win32" ? "cc-hud" : `cc-hud-${process.getuid()}`);
 const STATE = path.join(CACHE, "week-state.json"), OUT = path.join(CACHE, "week.json"), SCALE = path.join(CACHE, "week-scale.json");
 const ROOT = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects");
 
@@ -49,7 +50,8 @@ for (const rel of fs.readdirSync(ROOT, { recursive: true })) {
   let s;
   try { s = fs.statSync(f); } catch { continue; }
   if (s.mtimeMs < start * 1000) continue;
-  let off = st.files[rel] || 0;
+  const key = createHash("sha256").update(rel).digest("hex").slice(0, 16); // paths contain project names: never store them
+  let off = st.files[key] || 0;
   if (off > s.size) off = 0;
   if (off === s.size) continue;
   const buf = Buffer.alloc(s.size - off);
@@ -67,7 +69,7 @@ for (const rel of fs.readdirSync(ROOT, { recursive: true })) {
     const sid = st.msgs[m.id]?.[0] || o.sessionId;
     st.msgs[m.id] = [sid, weight(String(m.model), m.usage, Date.parse(o.timestamp)), Date.parse(o.timestamp)];
   }
-  st.files[rel] = off + end + 1;
+  st.files[key] = off + end + 1;
 }
 // weight of each chat since the bar last started from zero
 function sum() {

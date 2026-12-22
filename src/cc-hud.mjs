@@ -11,7 +11,7 @@ import { LANGS, pickLang } from "./i18n.mjs";
 const HOME = os.homedir();
 const CLAUDE = process.env.CLAUDE_CONFIG_DIR || path.join(HOME, ".claude");
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CACHE = path.join(os.tmpdir(), "cc-hud");
+const CACHE = path.join(os.tmpdir(), process.platform === "win32" ? "cc-hud" : `cc-hud-${process.getuid()}`);
 // optional settings: config.json next to this file, e.g. { "lang": "fr", "showName": false }
 const CONFIG = readJson(path.join(HERE, "config.json"), {}) || {};
 const T = LANGS[pickLang(process.env.CC_HUD_LANG || CONFIG.lang)];
@@ -181,7 +181,7 @@ function bigFace(pct) {
 const FACE_W = 12, FACE_H = 6;
 function animatedFace(sessionId, risk) {
   const exe = path.join(HERE, "mascot", "mascot.exe");
-  if (process.platform !== "win32" || process.env.WT_SESSION || process.env.TERM_PROGRAM || !sessionId || !fs.existsSync(exe)) return false;
+  if (CONFIG.mascot === false || process.platform !== "win32" || process.env.WT_SESSION || process.env.TERM_PROGRAM || !sessionId || !fs.existsSync(exe)) return false;
   writeJson(path.join(CACHE, `mood-${safeId(sessionId)}.json`), { risk: Math.round(risk) });
   const dir = path.join(CLAUDE, "sessions");
   let pid = null;
@@ -194,7 +194,7 @@ function animatedFace(sessionId, risk) {
   const tryFile = path.join(CACHE, `mascot-start-${pid}.json`), tried = readJson(tryFile);
   if (tried && now - tried.at < 6e4) return now - tried.at < 5e3; // at most one start per minute
   writeJson(tryFile, { at: now });
-  try { spawn(exe, [String(pid)], { detached: true, stdio: "ignore", windowsHide: true }).unref(); } catch { return false; }
+  try { spawn(exe, [String(pid)], { detached: true, stdio: "ignore", windowsHide: true }).on("error", () => {}).unref(); } catch { return false; }
   return true;
 }
 function faceRows(sessionId, risk) {
@@ -217,7 +217,7 @@ function chatPoints(sessionId, start, pct, transcript, plan) {
     try { active = now - fs.statSync(transcript).mtimeMs < 90e3; } catch {}
     try {
       spawn(process.execPath, [path.join(HERE, "cc-week.mjs"), String(start), String(pct), active ? "1" : "0", plan],
-        { detached: true, stdio: "ignore", windowsHide: true }).unref();
+        { detached: true, stdio: "ignore", windowsHide: true }).on("error", () => {}).unref();
     } catch {}
   }
   return out?.v === 4 && out.start === start ? { chat: out.by[sessionId] || 0, pc: out.local || 0 } : null;

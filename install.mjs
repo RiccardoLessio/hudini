@@ -30,7 +30,7 @@ for (const f of ["cc-hud.mjs", "cc-week.mjs", "i18n.mjs"]) fs.copyFileSync(path.
 const conf = path.join(dest, "config.json");
 let old = {};
 try { old = JSON.parse(fs.readFileSync(conf, "utf8")); } catch {}
-const config = { lang: wanted || old.lang || pickLang(), showName: has("--show-name") || old.showName === true };
+const config = { lang: wanted || old.lang || pickLang(), showName: has("--show-name") || old.showName === true, mascot: !has("--no-mascot") };
 fs.writeFileSync(conf, JSON.stringify(config, null, 2) + "\n");
 
 let mascot = has("--no-mascot") ? "text face" : "text face (the animated mascot needs Windows)";

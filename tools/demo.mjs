@@ -11,15 +11,16 @@ const HUD = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src",
 
 export function demo({ lang = "en", ctx = 23, columns = 102, lines = 50, slot = false, week = true, input } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-hud-demo-"));
+  const cache = process.platform === "win32" ? "tmp/cc-hud" : `tmp/cc-hud-${process.getuid()}`;
   try {
     const put = (rel, data) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, typeof data === "string" ? data : JSON.stringify(data)); return f; };
     const now = Date.now(), reset = Math.floor(now / 1000) + 3 * 86400, start = reset - 7 * 86400;
     put(".claude.json", { oauthAccount: { displayName: "Alex Doe", planDisplayName: "Max" } });
     put(".claude/sessions/1.json", { pid: process.pid, sessionId: "demo", kind: "interactive", status: "busy" });
     put(".claude/sessions/2.json", { pid: process.pid, sessionId: "other", kind: "interactive", status: "busy" });
-    put("tmp/cc-hud/week.json", { v: 4, at: now, start, local: 9.4, by: { demo: 1.2 } });
-    put("tmp/cc-hud/week-run.json", { at: now });
-    if (slot) put(`tmp/cc-hud/mascot-${process.pid}.json`, { at: now + 60e3 });
+    put(`${cache}/week.json`, { v: 4, at: now, start, local: 9.4, by: { demo: 1.2 } });
+    put(`${cache}/week-run.json`, { at: now });
+    if (slot) put(`${cache}/mascot-${process.pid}.json`, { at: now + 60e3 });
     put("my-app/.git/HEAD", "ref: refs/heads/feature/login\n");
     const tool = (name, input) => JSON.stringify({ message: { content: [{ type: "tool_use", name, input }] } });
     const transcript = put("chat.jsonl", [...Array(12).fill(tool("Read", {})), tool("Skill", { skill: "code-review" }), tool("Agent", {}), tool("Agent", {})].join("\n") + "\n");

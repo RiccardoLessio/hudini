@@ -21,7 +21,7 @@ The mascot changes pose by itself, following the tool Claude is using at that mo
 | <img src="docs/img/pose-waiting.gif" width="96" alt="waiting"><br>**It is your turn:** Claude asked you a question | <img src="docs/img/pose-error.gif" width="96" alt="error"><br>**Trouble:** three errors in a row | <img src="docs/img/pose-slow.gif" width="96" alt="slow"><br>**Slow action:** running for more than 60 seconds | <img src="docs/img/pose-done.gif" width="96" alt="done"><br>**Done:** Claude has just finished |
 | <img src="docs/img/pose-sleep.gif" width="96" alt="sleep"><br>**Asleep:** idle for more than 4 minutes | <img src="docs/img/pose-context-60.gif" width="96" alt="context-60"><br>**Context from 50%:** yellow halo | <img src="docs/img/pose-context-78.gif" width="96" alt="context-78"><br>**Context from 70%:** orange halo, worried | <img src="docs/img/pose-context-95.gif" width="96" alt="context-95"><br>**Context from 85%:** red halo, dizzy. Time for `/compact` or a new chat |
 
-The halo always shows how full the context is: green, yellow, orange, red. It turns white and blinks when Claude is waiting for you.
+The halo always shows how full the context is: green, yellow, orange, red. It also turns red after three errors in a row, and blinks white when Claude is waiting for you.
 
 Where the animated mascot is not available, a text face takes its place and changes expression with the context: `(^_^)` below 25%, `(•_•)` below 70%, `(°o°)` below 85%, `(×_×)` beyond.
 
@@ -58,7 +58,7 @@ Then open a new Claude Code chat. The installer copies the files to `~/.claude/h
 | `--no-mascot` | Text face only |
 | `--force` | Replaces an existing status line |
 
-To change language later, edit `~/.claude/hud/config.json`. To uninstall, remove `statusLine` from `~/.claude/settings.json` and delete `~/.claude/hud`.
+To change language or hide your name later, edit `lang` and `showName` in `~/.claude/hud/config.json`. To uninstall, remove `statusLine` from `~/.claude/settings.json` and delete `~/.claude/hud`.
 
 ## Compatibility
 
@@ -75,7 +75,7 @@ The mascot is a transparent window placed over the classic console, which newer 
 - Nothing leaves your computer: the code makes no network requests.
 - It reads local Claude Code files: chat transcripts, open sessions, and `.claude.json`, from which it takes only the plan name (and your first name, if you ask for it). It never opens the credentials file.
 - The mascot reads the left edge of the console text to find its place, and the mouse position to follow it with its eyes. It stores neither.
-- It writes only small counters to the `cc-hud` folder inside the temporary folder. They contain chat ids, token counts, skill names and the plan name, never message text.
+- It writes only small counters to the `cc-hud` folder inside the temporary folder. They contain chat ids, token counts, skill names, the plan name and, only with `--show-name`, your first name. Never message text or project names.
 - The panel shows the folder name and git branch: check them before sharing a screenshot.
 
 ## How it works

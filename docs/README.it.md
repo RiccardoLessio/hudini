@@ -1,10 +1,12 @@
-# cc-hud
+# Hudini
+
+**Il piccolo mago nel tuo terminale di Claude Code.**
 
 [English](../README.md) · [Français](README.fr.md) · [Español](README.es.md) · **Italiano**
 
 Una barra di stato per [Claude Code](https://code.claude.com/docs) che mostra a colpo d'occhio contesto, uso settimanale e attività, con una piccola mascotte animata che mima quello che Claude sta facendo. Nessuna dipendenza, nessun accesso alla rete, quattro lingue.
 
-![cc-hud](img/panel-it.png)
+![Hudini](img/panel-it.png)
 
 > Progetto non ufficiale della community, non affiliato ad Anthropic né approvato da Anthropic. Claude è un marchio di Anthropic.
 
@@ -44,8 +46,8 @@ Le quote "chat" e "mio PC" sono **stime**. Claude Code fornisce solo la percentu
 Servono Claude Code con un abbonamento (senza, la parte settimanale resta vuota) e [Node.js](https://nodejs.org) 20 o successivo.
 
 ```
-git clone <indirizzo del repository> cc-hud
-cd cc-hud
+git clone <indirizzo del repository> hudini
+cd hudini
 node install.mjs --lang it
 ```
 
@@ -75,15 +77,15 @@ La mascotte è una finestra trasparente appoggiata sulla console classica, che i
 - Niente esce dal tuo computer: il codice non fa richieste di rete.
 - Legge file locali di Claude Code: registri delle chat, sessioni aperte e `.claude.json`, da cui prende solo il nome del piano (e il tuo nome, se lo chiedi). Non apre mai il file delle credenziali.
 - La mascotte legge il bordo sinistro del testo della console per trovare il suo posto, e la posizione del mouse per seguirlo con gli occhi. Non conserva né l'uno né l'altra.
-- Scrive solo piccoli contatori nella cartella `cc-hud` della cartella temporanea: id delle chat, numero di token, nomi delle skill, nome del piano e, solo con `--show-name`, il tuo nome. Mai il testo dei messaggi né i nomi dei progetti.
+- Scrive solo piccoli contatori nella cartella `hudini` della cartella temporanea: id delle chat, numero di token, nomi delle skill, nome del piano e, solo con `--show-name`, il tuo nome. Mai il testo dei messaggi né i nomi dei progetti.
 - Il pannello mostra il nome della cartella e il branch git: controllali prima di condividere uno screenshot.
 
 ## Come funziona
 
 | File | Ruolo |
 | --- | --- |
-| `src/cc-hud.mjs` | Disegna il pannello; Claude Code lo lancia a ogni aggiornamento |
-| `src/cc-week.mjs` | Calcola le quote settimanali in background, al massimo una volta al minuto |
+| `src/hudini.mjs` | Disegna il pannello; Claude Code lo lancia a ogni aggiornamento |
+| `src/hudini-week.mjs` | Calcola le quote settimanali in background, al massimo una volta al minuto |
 | `src/i18n.mjs` | Tutti i testi. Per aggiungere una lingua copia un blocco e traducilo |
 | `src/mascot/` | La mascotte in C#: disegno, riconoscimento dell'attività, finestra trasparente |
 | `tools/` | Demo con dati inventati e generatore delle immagini di questa pagina |

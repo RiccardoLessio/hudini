@@ -1,10 +1,12 @@
-# cc-hud
+# Hudini
+
+**El pequeño mago de tu terminal de Claude Code.**
 
 [English](../README.md) · [Français](README.fr.md) · **Español** · [Italiano](README.it.md)
 
 Una barra de estado para [Claude Code](https://code.claude.com/docs) que muestra de un vistazo el contexto, el uso semanal y la actividad, con una pequeña mascota animada que representa lo que hace Claude. Sin dependencias, sin acceso a la red, en cuatro idiomas.
 
-![cc-hud](img/panel-es.png)
+![Hudini](img/panel-es.png)
 
 > Proyecto comunitario no oficial, sin relación con Anthropic ni respaldo suyo. Claude es una marca de Anthropic.
 
@@ -44,8 +46,8 @@ Las partes «chat» y «este PC» son **estimaciones**. Claude Code solo da el p
 Necesitas Claude Code con una suscripción (sin ella la parte semanal queda vacía) y [Node.js](https://nodejs.org) 20 o posterior.
 
 ```
-git clone <dirección del repositorio> cc-hud
-cd cc-hud
+git clone <dirección del repositorio> hudini
+cd hudini
 node install.mjs --lang es
 ```
 
@@ -75,15 +77,15 @@ La mascota es una ventana transparente colocada sobre la consola clásica, que l
 - Nada sale de tu ordenador: el código no hace peticiones de red.
 - Lee archivos locales de Claude Code: transcripciones, sesiones abiertas y `.claude.json`, del que solo toma el nombre del plan (y tu nombre, si lo pides). Nunca abre el archivo de credenciales.
 - La mascota lee el borde izquierdo del texto de la consola para encontrar su sitio, y la posición del ratón para seguirlo con la mirada. No guarda ninguna de las dos cosas.
-- Solo escribe pequeños contadores en la carpeta `cc-hud` de la carpeta temporal: identificadores de chat, número de tokens, nombres de skills, nombre del plan y, solo con `--show-name`, tu nombre. Nunca el texto de los mensajes ni los nombres de proyectos.
+- Solo escribe pequeños contadores en la carpeta `hudini` de la carpeta temporal: identificadores de chat, número de tokens, nombres de skills, nombre del plan y, solo con `--show-name`, tu nombre. Nunca el texto de los mensajes ni los nombres de proyectos.
 - El panel muestra el nombre de la carpeta y la rama git: compruébalos antes de compartir una captura.
 
 ## Cómo funciona
 
 | Archivo | Función |
 | --- | --- |
-| `src/cc-hud.mjs` | Dibuja el panel; Claude Code lo ejecuta en cada actualización |
-| `src/cc-week.mjs` | Calcula las partes semanales en segundo plano, como mucho una vez por minuto |
+| `src/hudini.mjs` | Dibuja el panel; Claude Code lo ejecuta en cada actualización |
+| `src/hudini-week.mjs` | Calcula las partes semanales en segundo plano, como mucho una vez por minuto |
 | `src/i18n.mjs` | Todos los textos. Para añadir un idioma, copia un bloque y tradúcelo |
 | `src/mascot/` | La mascota en C#: dibujo, detección de la actividad, ventana transparente |
 | `tools/` | Demo con datos inventados y generador de las imágenes de esta página |

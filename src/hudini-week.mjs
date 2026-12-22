@@ -6,7 +6,7 @@
 //      server percentage / weight of the local chats, which is an upper bound;
 //   2) after 5 observed points of growth the real meter is used: the 80th percentile of local weight per point over
 //      the last 20 steps, i.e. the moments when this computer was working almost alone.
-// Launched in the background by cc-hud.mjs. Usage: node cc-week.mjs <week start> <percentage> <1 if chat is active> <plan>
+// Launched in the background by hudini.mjs. Usage: node hudini-week.mjs <week start> <percentage> <1 if chat is active> <plan>
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,7 +16,7 @@ const start = Number(process.argv[2]);
 if (!Number.isFinite(start)) process.exit(1);
 const pctIn = process.argv[3] ? Number(process.argv[3]) : NaN;
 const active = process.argv[4] === "1", plan = process.argv[5] || "";
-const CACHE = path.join(os.tmpdir(), process.platform === "win32" ? "cc-hud" : `cc-hud-${process.getuid()}`);
+const CACHE = path.join(os.tmpdir(), process.platform === "win32" ? "hudini" : `hudini-${process.getuid()}`);
 const STATE = path.join(CACHE, "week-state.json"), OUT = path.join(CACHE, "week.json"), SCALE = path.join(CACHE, "week-scale.json");
 const ROOT = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude"), "projects");
 

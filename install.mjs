@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Installs the HUD in ~/.claude/hud and turns it on in ~/.claude/settings.json.
+// Installs Hudini in ~/.claude/hud and turns it on in ~/.claude/settings.json.
 // Usage: node install.mjs [--lang en|fr|es|it] [--show-name] [--force] [--no-mascot]
 // It never overwrites an existing status line unless you pass --force, and it backs up settings.json first.
 import fs from "node:fs";
@@ -21,12 +21,12 @@ if (fs.existsSync(file)) {
   text = fs.readFileSync(file, "utf8");
   try { settings = JSON.parse(text.replace(/^\uFEFF/, "") || "{}"); } catch { stop(`${file} is not valid JSON: fix it first, nothing was changed.`); }
 }
-const command = `node "${path.join(dest, "cc-hud.mjs").replace(/\\/g, "/")}"`;
+const command = `node "${path.join(dest, "hudini.mjs").replace(/\\/g, "/")}"`;
 if (settings.statusLine && settings.statusLine.command !== command && !has("--force")) stop(`You already have a status line:\n  ${settings.statusLine.command}\nRun again with --force to replace it. Nothing was changed.`);
-if (fs.existsSync(path.join(dest, "cc-hud.mjs")) && settings.statusLine?.command !== command && !has("--force")) stop(`${dest} already contains a cc-hud.mjs. Run again with --force to replace it. Nothing was changed.`);
+if (fs.existsSync(path.join(dest, "hudini.mjs")) && settings.statusLine?.command !== command && !has("--force")) stop(`${dest} already contains a hudini.mjs. Run again with --force to replace it. Nothing was changed.`);
 
 fs.mkdirSync(path.join(dest, "mascot"), { recursive: true });
-for (const f of ["cc-hud.mjs", "cc-week.mjs", "i18n.mjs"]) fs.copyFileSync(path.join(src, f), path.join(dest, f));
+for (const f of ["hudini.mjs", "hudini-week.mjs", "i18n.mjs"]) fs.copyFileSync(path.join(src, f), path.join(dest, f));
 const conf = path.join(dest, "config.json");
 let old = {};
 try { old = JSON.parse(fs.readFileSync(conf, "utf8")); } catch {}
@@ -44,4 +44,4 @@ if (process.platform === "win32" && !has("--no-mascot")) {
 if (text) fs.writeFileSync(`${file}.backup-${new Date().toISOString().replace(/[:.]/g, "-")}`, text);
 settings.statusLine = { type: "command", command, padding: 0, refreshInterval: 30 };
 fs.writeFileSync(file, JSON.stringify(settings, null, 2) + "\n");
-console.log(`HUD installed in ${dest}\nLanguage: ${config.lang}\nMascot: ${mascot}\nOpen a new Claude Code chat to see it.`);
+console.log(`Hudini installed in ${dest}\nLanguage: ${config.lang}\nMascot: ${mascot}\nOpen a new Claude Code chat to see it.`);

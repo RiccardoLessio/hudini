@@ -1,10 +1,12 @@
-# cc-hud
+# Hudini
+
+**The little magician in your Claude Code terminal.**
 
 **English** · [Français](docs/README.fr.md) · [Español](docs/README.es.md) · [Italiano](docs/README.it.md)
 
 A status line for [Claude Code](https://code.claude.com/docs) that shows context, weekly usage and activity at a glance, with a small animated mascot that acts out what Claude is doing. No dependencies, no network access, four languages.
 
-![cc-hud](docs/img/hero.gif)
+![Hudini](docs/img/hero.gif)
 
 > Unofficial community project, not affiliated with or endorsed by Anthropic. Claude is a trademark of Anthropic.
 
@@ -44,8 +46,8 @@ The "chat" and "this PC" shares are **estimates**. Claude Code only reports the 
 You need Claude Code signed in with a subscription (without one the weekly part stays empty) and [Node.js](https://nodejs.org) 20 or later.
 
 ```
-git clone <repository address> cc-hud
-cd cc-hud
+git clone <repository address> hudini
+cd hudini
 node install.mjs --lang en
 ```
 
@@ -75,15 +77,15 @@ The mascot is a transparent window placed over the classic console, which newer 
 - Nothing leaves your computer: the code makes no network requests.
 - It reads local Claude Code files: chat transcripts, open sessions, and `.claude.json`, from which it takes only the plan name (and your first name, if you ask for it). It never opens the credentials file.
 - The mascot reads the left edge of the console text to find its place, and the mouse position to follow it with its eyes. It stores neither.
-- It writes only small counters to the `cc-hud` folder inside the temporary folder. They contain chat ids, token counts, skill names, the plan name and, only with `--show-name`, your first name. Never message text or project names.
+- It writes only small counters to the `hudini` folder inside the temporary folder. They contain chat ids, token counts, skill names, the plan name and, only with `--show-name`, your first name. Never message text or project names.
 - The panel shows the folder name and git branch: check them before sharing a screenshot.
 
 ## How it works
 
 | File | Role |
 | --- | --- |
-| `src/cc-hud.mjs` | Draws the panel; Claude Code runs it at every update |
-| `src/cc-week.mjs` | Counts the weekly shares in the background, at most once a minute |
+| `src/hudini.mjs` | Draws the panel; Claude Code runs it at every update |
+| `src/hudini-week.mjs` | Counts the weekly shares in the background, at most once a minute |
 | `src/i18n.mjs` | All the texts. To add a language, copy a block and translate it |
 | `src/mascot/` | The mascot in C#: drawing, activity detection, transparent window |
 | `tools/` | Demo with invented data and generator of the pictures on this page |

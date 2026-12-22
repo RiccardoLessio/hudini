@@ -94,14 +94,14 @@ static class Program {
     if (a.Length == 2 && a[0] == "--atlas") { PoseSheet.Atlas(a[1]); return 0; }
     if (a.Length == 2 && a[0] == "--replay") { ActivityLog.Replay(a[1]); return 0; }
     int pid; if (a.Length < 1 || !int.TryParse(a[0], out pid)) return 2;
-    bool first; var mutex = new Mutex(true, "cc-hud-mascot-" + pid, out first); if (!first) return 0;
+    bool first; var mutex = new Mutex(true, "hudini-mascot-" + pid, out first); if (!first) return 0;
     Process owner; try { owner = Process.GetProcessById(pid); } catch { return 0; }
     W.SetProcessDPIAware();
     string home = Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR"); if (string.IsNullOrEmpty(home)) home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
-    string cache = Path.Combine(Path.GetTempPath(), "cc-hud");
+    string cache = Path.Combine(Path.GetTempPath(), "hudini");
     string session = Path.Combine(home, "sessions", pid + ".json"), alive = Path.Combine(cache, "mascot-" + pid + ".json");
     IntPtr inst = W.GetModuleHandleW(null);
-    var wc = new W.WC(); wc.name = "CcHudMascot"; wc.inst = inst; wc.proc = Marshal.GetFunctionPointerForDelegate(proc); W.RegisterClassW(ref wc);
+    var wc = new W.WC(); wc.name = "HudiniMascot"; wc.inst = inst; wc.proc = Marshal.GetFunctionPointerForDelegate(proc); W.RegisterClassW(ref wc);
 
     var face = new Mascot(pid); ActivityLog log = null; string logSid = ""; IntPtr win = IntPtr.Zero, ownerWin = IntPtr.Zero, dc = W.CreateCompatibleDC(IntPtr.Zero), bmp = IntPtr.Zero, old = IntPtr.Zero;
     Bitmap img = null; Graphics gr = null; int bw = 0, bh = 0; bool shown = false;
@@ -133,7 +133,7 @@ static class Program {
       if (!see) { if (shown) { W.ShowWindow(win, 0); shown = false; } last = now; Thread.Sleep(120); continue; }
       if (win == IntPtr.Zero || ownerWin != term) { // the terminal owns the window, so the mascot always sits right above it
         if (win != IntPtr.Zero) W.DestroyWindow(win);
-        win = W.CreateWindowExW(0x80000 | 0x20 | 0x80 | 0x8000000, "CcHudMascot", "", 0x80000000, 0, 0, 10, 10, term, IntPtr.Zero, inst, IntPtr.Zero);
+        win = W.CreateWindowExW(0x80000 | 0x20 | 0x80 | 0x8000000, "HudiniMascot", "", 0x80000000, 0, 0, 10, 10, term, IntPtr.Zero, inst, IntPtr.Zero);
         ownerWin = term; shown = false; if (win == IntPtr.Zero) return 3;
       }
       int w = COLS * cellW, h = ROWS * cellH;

@@ -7,11 +7,11 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const HUD = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "cc-hud.mjs");
+const HUD = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "hudini.mjs");
 
 export function demo({ lang = "en", ctx = 23, columns = 102, lines = 50, slot = false, week = true, input } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cc-hud-demo-"));
-  const cache = process.platform === "win32" ? "tmp/cc-hud" : `tmp/cc-hud-${process.getuid()}`;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hudini-demo-"));
+  const cache = process.platform === "win32" ? "tmp/hudini" : `tmp/hudini-${process.getuid()}`;
   try {
     const put = (rel, data) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, typeof data === "string" ? data : JSON.stringify(data)); return f; };
     const now = Date.now(), reset = Math.floor(now / 1000) + 3 * 86400, start = reset - 7 * 86400;
@@ -32,7 +32,7 @@ export function demo({ lang = "en", ctx = 23, columns = 102, lines = 50, slot = 
       rate_limits: week ? { five_hour: { used_percentage: 34, resets_at: Math.floor(now / 1000) + 7500 }, seven_day: { used_percentage: 16, resets_at: reset } } : undefined,
       cost: { total_duration_ms: 47 * 60e3, total_lines_added: 182, total_lines_removed: 37 }, prompt_cache: { expires_at: Math.floor(now / 1000) + 2500 },
     });
-    const env = { ...process.env, HOME: root, USERPROFILE: root, TMPDIR: path.join(root, "tmp"), TEMP: path.join(root, "tmp"), TMP: path.join(root, "tmp"), CC_HUD_LANG: lang, CLAUDE_CONFIG_DIR: "", COLUMNS: String(columns), LINES: String(lines) };
+    const env = { ...process.env, HOME: root, USERPROFILE: root, TMPDIR: path.join(root, "tmp"), TEMP: path.join(root, "tmp"), TMP: path.join(root, "tmp"), HUDINI_LANG: lang, CLAUDE_CONFIG_DIR: "", COLUMNS: String(columns), LINES: String(lines) };
     // the mascot program is started only when its slot is not already taken: the demo never starts it
     if (slot) { delete env.WT_SESSION; delete env.TERM_PROGRAM; } else env.TERM_PROGRAM = "demo";
     const r = spawnSync(process.execPath, [HUD], { input: data, env, encoding: "utf8" });

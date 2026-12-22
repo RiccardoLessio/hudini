@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// HUD (status line) for Claude Code. Reads the session JSON from stdin, prints an 8-line panel (4-5 lines in a narrow or short window).
+// Hudini: HUD (status line) for Claude Code. Reads the session JSON from stdin, prints an 8-line panel (4-5 lines in a narrow or short window).
 // WGL4 glyphs only (they show in Consolas and Lucida Console), 24-bit colours. No network access.
 import fs from "node:fs";
 import os from "node:os";
@@ -11,10 +11,10 @@ import { LANGS, pickLang } from "./i18n.mjs";
 const HOME = os.homedir();
 const CLAUDE = process.env.CLAUDE_CONFIG_DIR || path.join(HOME, ".claude");
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CACHE = path.join(os.tmpdir(), process.platform === "win32" ? "cc-hud" : `cc-hud-${process.getuid()}`);
+const CACHE = path.join(os.tmpdir(), process.platform === "win32" ? "hudini" : `hudini-${process.getuid()}`);
 // optional settings: config.json next to this file, e.g. { "lang": "fr", "showName": false }
 const CONFIG = readJson(path.join(HERE, "config.json"), {}) || {};
-const T = LANGS[pickLang(process.env.CC_HUD_LANG || CONFIG.lang)];
+const T = LANGS[pickLang(process.env.HUDINI_LANG || CONFIG.lang)];
 
 // ── neon palette ────────────────────────────────────────────────────────────
 const rgb = (r, g, b) => (s) => `\x1b[38;2;${r};${g};${b}m${s}\x1b[0m`;
@@ -216,7 +216,7 @@ function chatPoints(sessionId, start, pct, transcript, plan) {
     let active = false; // only a chat that is working has an up-to-date percentage
     try { active = now - fs.statSync(transcript).mtimeMs < 90e3; } catch {}
     try {
-      spawn(process.execPath, [path.join(HERE, "cc-week.mjs"), String(start), String(pct), active ? "1" : "0", plan],
+      spawn(process.execPath, [path.join(HERE, "hudini-week.mjs"), String(start), String(pct), active ? "1" : "0", plan],
         { detached: true, stdio: "ignore", windowsHide: true }).on("error", () => {}).unref();
     } catch {}
   }

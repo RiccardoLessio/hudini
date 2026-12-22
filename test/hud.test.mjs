@@ -18,7 +18,7 @@ test("all languages have the same keys", () => {
 });
 
 test("every text used by the HUD exists", () => {
-  const used = [...fs.readFileSync(path.join(ROOT, "src/cc-hud.mjs"), "utf8").matchAll(/\bT\.(\w+)/g)].map((m) => m[1]);
+  const used = [...fs.readFileSync(path.join(ROOT, "src/hudini.mjs"), "utf8").matchAll(/\bT\.(\w+)/g)].map((m) => m[1]);
   for (const k of used) assert.ok(k in LANGS.en, k);
 });
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Hudini: HUD (status line) for Claude Code. Reads the session JSON from stdin, prints an 8-line panel (4-5 lines in a narrow or short window).
+// Hudini: HUD (status line) for Claude Code. Reads the session JSON from stdin, prints a 9-line panel (4-5 lines in a narrow or short window).
 // WGL4 glyphs only (they show in Consolas and Lucida Console), 24-bit colours. No network access.
 import fs from "node:fs";
 import os from "node:os";
@@ -179,13 +179,48 @@ function bigFace(pct) {
 // animated mascot (shows what Claude is doing): mascot/mascot.exe draws it over the 12x6 slot left empty here, which it finds through two black-on-black
 // marks at the corners. If the program is missing, does not start or cannot be shown in this terminal, the slot gets the text face.
 const FACE_W = 12, FACE_H = 6;
+function claudePid(sessionId) {
+  const dir = path.join(CLAUDE, "sessions");
+  try { return fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => readJson(path.join(dir, f))).find((s) => s?.sessionId === sessionId)?.pid; } catch { return null; }
+}
+// CPU and RAM. The mascot measures the computer and this chat every 2 seconds (mascot/Resources.cs); without it, only the totals of the computer.
+// On macOS "free memory" does not count what the system can release, so without the mascot nothing is shown there
+function resources(sessionId) {
+  const pid = sessionId && claudePid(sessionId), r = pid && readJson(path.join(CACHE, `resources-${pid}.json`));
+  if (r && Date.now() - r.at < 15e3) return r;
+  if (!sessionId || process.platform === "darwin") return null;
+  const file = path.join(CACHE, `cpu-${safeId(sessionId)}.json`), old = readJson(file), at = Date.now();
+  let idle = 0, total = 0;
+  for (const c of os.cpus()) for (const [k, v] of Object.entries(c.times)) { total += v; if (k === "idle") idle += v; }
+  const fresh = old && at - old.at < 2e3; // too close to the last reading: keep the last result
+  const cpu = fresh ? old.cpu : old && total > old.total ? Math.max(0, Math.min(100, 100 * (1 - (idle - old.idle) / (total - old.total)))) : null;
+  if (!fresh) writeJson(file, { at, idle, total, cpu });
+  return { cpu, ram: 100 * (1 - os.freemem() / os.totalmem()) };
+}
+
+// near the plan limits: asks once per chat and per limit period whether to save the project (hudini-handoff.mjs opens a window). Nothing is saved without a yes
+function offerHandoff(sessionId, transcript, cwd, week, five) {
+  if (CONFIG.handoff === false || !sessionId || !transcript) return false;
+  const over = [["five", five, num(CONFIG.handoffFive) ?? 90], ["week", week, num(CONFIG.handoffWeek) ?? 97]].filter(([, l, at]) => l?.reset && l.reset * 1000 > Date.now() && l.pct >= at);
+  if (!over.length) return false;
+  try { if (Date.now() - fs.statSync(transcript).mtimeMs > 10 * 60e3) return true; } catch { return true; } // chat not in use: it will ask when it is
+  const fresh = over.filter(([kind, l]) => {
+    const mark = `asked-${safeId(sessionId)}-${kind}-`; // the reset time can shift by a few seconds: within 30 minutes it is the same period
+    try { if (fs.readdirSync(CACHE).some((f) => f.startsWith(mark) && Math.abs(Number(f.slice(mark.length)) - l.reset) < 1800)) return false; } catch {}
+    try { fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(path.join(CACHE, mark + Math.round(l.reset)), "", { flag: "wx" }); return true; } catch { return false; }
+  });
+  if (fresh.length) try {
+    spawn(process.execPath, [path.join(HERE, "hudini-handoff.mjs"), "ask", sessionId, transcript, cwd, fresh[0][0], String(Math.round(fresh[0][1].pct))],
+      { detached: true, stdio: "ignore", windowsHide: true }).on("error", () => {}).unref();
+  } catch {}
+  return true;
+}
+
 function animatedFace(sessionId, risk) {
   const exe = path.join(HERE, "mascot", "mascot.exe");
   if (CONFIG.mascot === false || process.platform !== "win32" || process.env.WT_SESSION || process.env.TERM_PROGRAM || !sessionId || !fs.existsSync(exe)) return false;
   writeJson(path.join(CACHE, `mood-${safeId(sessionId)}.json`), { risk: Math.round(risk) });
-  const dir = path.join(CLAUDE, "sessions");
-  let pid = null;
-  try { pid = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => readJson(path.join(dir, f))).find((s) => s?.sessionId === sessionId)?.pid; } catch {}
+  const pid = claudePid(sessionId);
   if (!pid) return false;
   const now = Date.now();
   const state = readJson(path.join(CACHE, `mascot-${pid}.json`));
@@ -242,7 +277,7 @@ function bigNumber(text, color) {
 
 // solid bar with half-cell precision. mark (0-100) = tick (compaction threshold, or end-of-week estimate).
 // tails = coloured pieces at the end of the filled part, last one first: [[points, colour], ...]
-function gauge(pct, width, mark = null, tails = []) {
+function gauge(pct, width, mark = null, tails = [], scale = heat) {
   const v = (Math.max(0, Math.min(100, pct ?? 0)) / 100) * width;
   const m = mark == null ? -1 : Math.min(width - 1, Math.floor((mark / 100) * width));
   let end = v;
@@ -252,7 +287,7 @@ function gauge(pct, width, mark = null, tails = []) {
     end = from;
     return part;
   });
-  const colorAt = (x) => parts.find((q) => x >= q.from)?.color || heat(x / width);
+  const colorAt = (x) => parts.find((q) => x >= q.from)?.color || scale(x / width);
   let s = "";
   for (let i = 0; i < width; i++) {
     if (i === m) s += C.text("│");
@@ -331,20 +366,28 @@ async function main() {
   const time = C.text(dur(num(j.cost?.total_duration_ms) || 0));
   const skills = Object.entries(act.skills).sort((a, b) => b[1] - a[1]);
   const skillSeg = skills.length
-    ? C.pink("☼ ") + skills.slice(0, 2).map(([k, n]) => C.text(cut(plain(k), 22)) + (n > 1 ? C.dim("×" + n) : "")).join(C.dim(" ∙ ")) + (skills.length > 2 ? C.dim(` +${skills.length - 2}`) : "")
+    ? C.pink("≡ ") + skills.slice(0, 2).map(([k, n]) => C.text(cut(plain(k), 22)) + (n > 1 ? C.dim("×" + n) : "")).join(C.dim(" ∙ ")) + (skills.length > 2 ? C.dim(` +${skills.length - 2}`) : "")
     : null;
   const work = C.soft(T.tools + " ") + C.text(String(act.tools)) + (act.agents ? C.soft("  " + T.agents + " ") + C.text(String(act.agents)) : "");
   const diff = added || removed ? C.soft(T.lines + " ") + C.green("+" + added) + " " + C.red("-" + removed) : null;
   const where = C.cyan("⌂ ") + C.text(cut(plain(shortPath(cwd)), 44)) + (br ? C.dim(" ‹") + C.violet(cut(plain(br), 24)) + C.dim("›") : "");
-  const chats = par && par.busy + par.idle > 0
-    ? C.soft(T.otherChats + " ") + (par.busy ? C.amber("● " + par.busy + " " + T.busy) : "") + (par.busy && par.idle ? "  " : "") + (par.idle ? C.soft("○ " + par.idle + " " + (par.idle > 1 ? T.idleMany : T.idleOne)) : "") : null;
+  // other chats: gear = working, square = idle
+  const chats = par ? (par.busy ? C.amber("☼ " + bold(par.busy)) : C.dim("☼ 0")) + "   " + (par.idle ? C.red("■ " + bold(par.idle)) : C.dim("■ 0")) : "";
   const cache = cacheMs == null ? null : C.soft("cache ") + (cacheMs > 0 ? C.text(dur(cacheMs)) : C.amber(T.expired));
   const plan = acc?.name || acc?.plan ? C.violet("♦ ") + [acc.name && C.text(plain(acc.name)), acc.plan && C.cyan(plain(acc.plan))].filter(Boolean).join(C.dim(" ∙ ")) : "";
-  const paceSeg = forecast == null ? null : C.soft(T.forecast + " ") + levelColor(forecast)(forecast > 100 ? ">100%" : `${forecast}%`);
+  const paceSeg = forecast == null ? null : C.soft(T.forecast + " ~") + levelColor(forecast)(forecast > 100 ? ">100%" : `${forecast}%`);
+  const handoff = offerHandoff(j.session_id, j.transcript_path, cwd, week, five);
   let tip = "";
-  if (five?.pct >= 85) tip = C.red("► " + T.tipFive);
+  if (handoff) tip = C.red("► " + T.tipHandoff);
+  else if (five?.pct >= 85) tip = C.red("► " + T.tipFive);
   else if (risk >= 80) tip = C.amber("► " + T.tipCompact);
   else if (week?.pct >= 85) tip = C.red("► " + T.tipWeek);
+
+  // CPU and RAM: bar = whole computer (green → amber, never red), its red end = this chat
+  const res = resources(j.session_id);
+  const pcGauge = (all, chat, n) => gauge(all, n, null, [[chat || 0, C.red]], (t) => heat(t / 2));
+  const chatPct = (chat) => C.red("chat " + bold(chat > 0 && chat < 1 ? "<1%" : pctStr(chat)));
+  const meter = (label, all, chat) => all == null ? null : C.soft(label + " ") + pcGauge(all, chat, 8) + " " + C.text(pctStr(all)) + (chat == null ? "" : " " + chatPct(chat));
 
   const lines = [];
   const dec = (n) => n.toFixed(n < 1 ? 2 : 1).replace(".", T.decimal);
@@ -369,21 +412,24 @@ async function main() {
     const V = C.line("│"), D = L + 1 + R; // full-height face on the left, data on the right
     const right = [0, 1, 2].map((i) => V + a[i] + V + b[i] + V);
     right.push(C.line("├" + "─".repeat(L) + "┴" + "─".repeat(R) + "┤"));
-    // activity: wraps to the next line instead of disappearing
-    let rest = [where, paceSeg, chats, work, diff, skillSeg].filter(Boolean);
-    for (let i = 0; rest.length && i < 3; i++) {
-      let n = 1;
-      while (n < rest.length && visible(rest.slice(0, n + 1).join(SEP)) <= D - 2) n++;
-      right.push(V + pad(" " + fit(rest.slice(0, n), D - 2), D) + V);
-      rest = rest.slice(n);
+    // activity on one line: when room is short the last items go
+    right.push(V + pad(" " + fit([where, paceSeg, work, skillSeg, diff], D - 2), D) + V);
+    if (res) { // CPU and RAM at the bottom, under the two columns
+      const cell = (w, label, all, chat) => pad(" " + C.text(bold(label)) + " " + pcGauge(all, chat, w - 22)
+        + (all == null ? C.dim("   --") : C.text(pctStr(all).padStart(5)) + (chat == null ? "" : "  " + chatPct(chat))), w);
+      right.push(C.line("├" + "─".repeat(L) + "┬" + "─".repeat(R) + "┤"));
+      right.push(V + cell(L, "CPU", res.cpu, res.cpuChat) + V + cell(R, "RAM", res.ram, res.ramChat) + V);
     }
-    while (right.length < FACE_H) right.push(V + " ".repeat(D) + V);
+    const last = Math.max(FACE_H, right.length - 1);
+    while (right.length <= last) right.push(V + " ".repeat(D) + V);
+    f[last] = pad(" ".repeat(Math.max(0, Math.floor((FACE_W - visible(chats)) / 2))) + chats, FACE_W); // under the mascot
     lines.push(edge("┌", "┐", who, time, W));
     right.forEach((r, i) => lines.push(V + " " + (f[i] ?? " ".repeat(FACE_W)) + " " + r));
     // 5 hours: always in the same place on the border, even when the plan has no such limit
     const fiveSeg = five ? C.soft("5h ") + gauge(five.pct, 8) + " " + levelColor(five.pct)(pctStr(five.pct)) + C.soft(" reset ") + C.text(untilReset(five.reset))
       : C.soft("5h ") + C.dim(week ? T.noLimit : T.pending);
-    lines.push(edge("└", "┘", tip, fiveSeg + (plan ? C.line(" ── ") + plan : ""), W));
+    const ends = [fiveSeg + (plan ? C.line(" ── ") + plan : ""), fiveSeg, ""];
+    lines.push(edge("└", "┘", tip, ends.find((e) => visible(tip) + visible(e) <= W - 9), W));
   } else {
     // narrow or short window: plain lines
     const lab = T.weekShort.length + 1, g = Math.max(8, Math.min(20, W - 40));
@@ -392,6 +438,7 @@ async function main() {
     lines.push(line("ctx".padEnd(lab), ctxPct == null ? null : { pct: ctxPct }, ctxUsed != null ? C.soft(`${kTok(ctxUsed)}/${kTok(ctxSize)}`) : null));
     lines.push(line(T.weekShort.padEnd(lab), week, week ? C.soft("reset ") + C.text(untilReset(week.reset)) : null));
     if (five) lines.push(line("5h".padEnd(lab), five, C.soft("reset ") + C.text(untilReset(five.reset))));
+    if (res) lines.push(fit([meter("CPU", res.cpu, res.cpuChat), meter("RAM", res.ram, res.ramChat)], W, "  "));
     lines.push(fit([tip, week && usedSegs.join("  "), paceSeg, !five && week && C.dim("5h " + T.noLimit), where, chats, work], W));
   }
   process.stdout.write(lines.join("\n") + "\n");

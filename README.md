@@ -34,12 +34,44 @@ Where the animated mascot is not available, a text face takes its place and chan
 | **Top border** | Model, effort level, fast mode; on the right, how long the chat has been open |
 | **CONTEXT** | Tokens in use out of the real window. The tick on the bar is the point where Claude Code compacts by itself. Below: free tokens (or the compaction point) and how long the prompt cache lasts |
 | **WEEK** | Weekly plan usage and reset time. Pink = this chat, cyan = the other chats on this computer, the rest = other devices. The tick is the end-of-week estimate at the current pace |
-| **Activity** | Folder and git branch, end-of-week estimate, other open chats, tools and agents used, lines added and removed, skills used |
+| **Activity** | Folder and git branch, end-of-week estimate, tools and agents used, skills used, lines added and removed (the last ones go when room is short) |
+| **CPU and RAM** | The whole bar is the computer; its red end is this chat, with every program it started. The mascot does the measuring: without it only the totals show (nothing on macOS) |
+| **Under the mascot** | Other open chats: ☼ working, ■ idle |
 | **Bottom border** | A warning when a limit is close, the 5-hour window (if your plan has one), your plan |
 
 Below 88 columns or 28 rows the panel becomes a few plain lines.
 
 The "chat" and "this PC" shares are **estimates**. Claude Code only reports the total percentage, so the HUD splits it by weighing the tokens in your local transcripts. The initial weights come from an unofficial measurement by [Atlas ADE](https://atlas-ade.dev/docs/plan-usage-burn-data/) (MIT), then the HUD calibrates itself on your own meter. Until it has seen 5 points of growth, the figures on plans other than Ultra are upper bounds.
+
+## Handoff
+
+When the plan is about to run out, Hudini can pack the project so that another Claude Code session, on another computer or with another person, can carry on.
+
+At **97% of the week** or **90% of the 5 hours** a window opens and asks. **Nothing is saved unless you say yes**, and it asks once per chat and per limit period.
+
+| Choice | What happens | Tokens |
+| --- | --- | --- |
+| **Save only** | A script saves everything | none, so it also works at 100% |
+| **Save with summary** | The same, then a short summary written by Haiku, when the files are already safe | a few thousand |
+| **Not now** | Nothing. You can still type `/handoff` | none |
+
+`/handoff` does the same at any time: the script saves, then Claude adds the summary itself, in a single step. Claude cannot start it on its own.
+
+The package goes to `Documents/Claude-Handoff/<date>_<project>_<chat>/`:
+
+| File | Content |
+| --- | --- |
+| `HANDOFF.md` | Start here: how to resume, requests, last replies, list of files, Git state, skills and MCP servers needed |
+| `SUMMARY.md` | Goal, done, to do, next step (if you asked for it) |
+| `CONVERSATION.md` | The whole conversation, without tool output |
+| `files/`, `other-files/` | Files changed or consulted, inside and outside the project folder. The whole project, when it has no Git remote or has commits not pushed |
+| `changes.patch` | Uncommitted Git changes |
+
+On the other side Hudini is not needed: open Claude Code in that folder and write "Read HANDOFF.md and carry on".
+
+Limits: 20 MB per file, 200 MB and 500 files in all. Files that look like passwords or keys stay out, and recognised keys are removed from the texts, but **the check is not infallible: read the package before sharing it**. If your Documents folder is synchronised (OneDrive, iCloud), the package is too.
+
+To change the thresholds, set `handoffWeek` and `handoffFive` in `~/.claude/hud/config.json`; `"handoff": false` turns the question off. The window uses PowerShell on Windows, `osascript` on macOS and `zenity` on Linux (macOS and Linux not tested yet).
 
 ## Install
 
@@ -58,9 +90,10 @@ Then open a new Claude Code chat. The installer copies the files to `~/.claude/h
 | `--lang en\|fr\|es\|it` | Language. Without it, the system language |
 | `--show-name` | Shows your first name next to the plan (off by default, so screenshots stay anonymous) |
 | `--no-mascot` | Text face only |
+| `--no-handoff` | No question at the limits and no `/handoff` skill; `--handoff` turns them back on |
 | `--force` | Replaces an existing status line |
 
-To change language or hide your name later, edit `lang` and `showName` in `~/.claude/hud/config.json`. To uninstall, remove `statusLine` from `~/.claude/settings.json` and delete `~/.claude/hud`.
+To change language or hide your name later, edit `lang` and `showName` in `~/.claude/hud/config.json`. To uninstall, remove `statusLine` from `~/.claude/settings.json` and delete `~/.claude/hud` and `~/.claude/skills/handoff`.
 
 ## Compatibility
 
@@ -78,6 +111,7 @@ The mascot is a transparent window placed over the classic console, which newer 
 - It reads local Claude Code files: chat transcripts, open sessions, and `.claude.json`, from which it takes only the plan name (and your first name, if you ask for it). It never opens the credentials file.
 - The mascot reads the left edge of the console text to find its place, and the mouse position to follow it with its eyes. It stores neither.
 - It writes only small counters to the `hudini` folder inside the temporary folder. They contain chat ids, token counts, skill names, the plan name and, only with `--show-name`, your first name. Never message text or project names.
+- Only if you say yes to the handoff, or type `/handoff`, it writes the conversation and the project files to your Documents folder. The optional summary goes through Claude Code itself, like any other message.
 - The panel shows the folder name and git branch: check them before sharing a screenshot.
 
 ## How it works
@@ -87,6 +121,7 @@ The mascot is a transparent window placed over the classic console, which newer 
 | `src/hudini.mjs` | Draws the panel; Claude Code runs it at every update |
 | `src/hudini-week.mjs` | Counts the weekly shares in the background, at most once a minute |
 | `src/i18n.mjs` | All the texts. To add a language, copy a block and translate it |
+| `src/hudini-handoff.mjs`, `src/ask.ps1`, `src/skill/` | The handoff: script, question window, `/handoff` skill |
 | `src/mascot/` | The mascot in C#: drawing, activity detection, transparent window |
 | `tools/` | Demo with invented data and generator of the pictures on this page |
 
@@ -96,7 +131,7 @@ Try it without installing, and run the tests:
 
 ```
 node tools/demo.mjs en
-node --test test/hud.test.mjs
+node --test test/hud.test.mjs test/handoff.test.mjs
 test\mascot-test.cmd
 ```
 

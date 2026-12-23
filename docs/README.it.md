@@ -34,12 +34,44 @@ Dove la mascotte animata non è disponibile, al suo posto c'è una faccina di te
 | **Bordo superiore** | Modello, livello di effort, modalità veloce; a destra, da quanto è aperta la chat |
 | **CONTESTO** | Token usati sulla finestra vera. La tacca sulla barra è il punto in cui Claude Code compatta da solo. Sotto: token liberi (o il punto di compattazione) e quanto dura ancora la cache |
 | **SETTIMANA** | Uso settimanale del piano e ora del reset. Rosa = questa chat, ciano = le altre chat di questo computer, il resto = altri dispositivi. La tacca è la stima a fine settimana al ritmo attuale |
-| **Attività** | Cartella e branch git, stima a fine settimana, altre chat aperte, strumenti e agenti usati, righe aggiunte e tolte, skill usate |
+| **Attività** | Cartella e branch git, stima a fine settimana, strumenti e agenti usati, skill usate, righe aggiunte e tolte (se manca spazio spariscono le ultime voci) |
+| **CPU e RAM** | La barra intera è il computer; il tratto finale rosso è questa chat, con tutti i programmi che ha avviato. Misura la mascotte: senza di lei compaiono solo i totali (niente su macOS) |
+| **Sotto la mascotte** | Altre chat aperte: ☼ al lavoro, ■ ferme |
 | **Bordo inferiore** | Un avviso quando un limite è vicino, la finestra di 5 ore (se il tuo piano ce l'ha), il tuo piano |
 
 Sotto le 88 colonne o le 28 righe il pannello diventa poche righe semplici.
 
 Le quote "chat" e "mio PC" sono **stime**. Claude Code fornisce solo la percentuale totale; la HUD la divide pesando i token dei registri locali. I pesi iniziali vengono da una misura non ufficiale di [Atlas ADE](https://atlas-ade.dev/docs/plan-usage-burn-data/) (MIT), poi la HUD si tara sul tuo contatore. Finché non ha osservato 5 punti di salita, i valori sui piani diversi da Ultra sono dei massimi.
+
+## Passaggio di consegne
+
+Quando il piano sta per finire, Hudini può impacchettare il progetto così un'altra sessione di Claude Code, su un altro computer o con un'altra persona, può continuare.
+
+Al **97% della settimana** o al **90% delle 5 ore** si apre una finestra che chiede cosa fare. **Non salva niente se non dici di sì**, e chiede una volta sola per chat e per periodo.
+
+| Scelta | Cosa succede | Token |
+| --- | --- | --- |
+| **Salva soltanto** | Uno script salva tutto | nessuno, quindi funziona anche al 100% |
+| **Salva con riassunto** | Lo stesso, poi un breve riassunto scritto da Haiku, quando i file sono già al sicuro | qualche migliaio |
+| **Non ora** | Niente. Puoi sempre scrivere `/handoff` | nessuno |
+
+`/handoff` fa lo stesso in qualsiasi momento: lo script salva, poi Claude aggiunge il riassunto in un solo passaggio. Claude non può avviarlo di sua iniziativa.
+
+Il pacchetto va in `Documenti/Claude-Handoff/<data>_<progetto>_<chat>/`:
+
+| File | Contenuto |
+| --- | --- |
+| `HANDOFF.md` | Si parte da qui: come riprendere, richieste, ultime risposte, elenco dei file, stato di Git, skill e server MCP che servono |
+| `SUMMARY.md` | Obiettivo, fatto, da fare, prossimo passo (se l'hai chiesto) |
+| `CONVERSATION.md` | Tutta la conversazione, senza l'output degli strumenti |
+| `files/`, `other-files/` | File modificati o consultati, dentro e fuori dalla cartella del progetto. L'intero progetto, se non ha un repository Git remoto o ha commit non inviati |
+| `changes.patch` | Modifiche non ancora salvate in Git |
+
+Dall'altra parte Hudini non serve: apri Claude Code in quella cartella e scrivi «Leggi HANDOFF.md e continua».
+
+Limiti: 20 MB per file, 200 MB e 500 file in tutto. I file che sembrano password o chiavi restano fuori e le chiavi riconosciute vengono tolte dai testi, ma **il controllo non è infallibile: rileggi il pacchetto prima di condividerlo**. Se la tua cartella Documenti è sincronizzata (OneDrive, iCloud), lo sarà anche il pacchetto.
+
+Per cambiare le soglie imposta `handoffWeek` e `handoffFive` in `~/.claude/hud/config.json`; `"handoff": false` spegne la domanda. La finestra usa PowerShell su Windows, `osascript` su macOS e `zenity` su Linux (macOS e Linux non ancora provati).
 
 ## Installazione
 
@@ -58,9 +90,10 @@ Poi apri una nuova chat di Claude Code. L'installer copia i file in `~/.claude/h
 | `--lang en\|fr\|es\|it` | Lingua. Se manca, quella del sistema |
 | `--show-name` | Mostra il tuo nome accanto al piano (spento di base, così gli screenshot restano anonimi) |
 | `--no-mascot` | Solo la faccina di testo |
+| `--no-handoff` | Nessuna domanda ai limiti e nessuna skill `/handoff`; `--handoff` li riattiva |
 | `--force` | Sostituisce una barra di stato esistente |
 
-Per cambiare lingua o nascondere il nome in seguito, modifica `lang` e `showName` in `~/.claude/hud/config.json`. Per disinstallare, togli `statusLine` da `~/.claude/settings.json` e cancella `~/.claude/hud`.
+Per cambiare lingua o nascondere il nome in seguito, modifica `lang` e `showName` in `~/.claude/hud/config.json`. Per disinstallare, togli `statusLine` da `~/.claude/settings.json` e cancella `~/.claude/hud` e `~/.claude/skills/handoff`.
 
 ## Compatibilità
 
@@ -78,6 +111,7 @@ La mascotte è una finestra trasparente appoggiata sulla console classica, che i
 - Legge file locali di Claude Code: registri delle chat, sessioni aperte e `.claude.json`, da cui prende solo il nome del piano (e il tuo nome, se lo chiedi). Non apre mai il file delle credenziali.
 - La mascotte legge il bordo sinistro del testo della console per trovare il suo posto, e la posizione del mouse per seguirlo con gli occhi. Non conserva né l'uno né l'altra.
 - Scrive solo piccoli contatori nella cartella `hudini` della cartella temporanea: id delle chat, numero di token, nomi delle skill, nome del piano e, solo con `--show-name`, il tuo nome. Mai il testo dei messaggi né i nomi dei progetti.
+- Solo se dici di sì al passaggio di consegne, o scrivi `/handoff`, scrive la conversazione e i file del progetto nella tua cartella Documenti. Il riassunto facoltativo passa da Claude Code stesso, come ogni altro messaggio.
 - Il pannello mostra il nome della cartella e il branch git: controllali prima di condividere uno screenshot.
 
 ## Come funziona
@@ -87,6 +121,7 @@ La mascotte è una finestra trasparente appoggiata sulla console classica, che i
 | `src/hudini.mjs` | Disegna il pannello; Claude Code lo lancia a ogni aggiornamento |
 | `src/hudini-week.mjs` | Calcola le quote settimanali in background, al massimo una volta al minuto |
 | `src/i18n.mjs` | Tutti i testi. Per aggiungere una lingua copia un blocco e traducilo |
+| `src/hudini-handoff.mjs`, `src/ask.ps1`, `src/skill/` | Il passaggio di consegne: script, finestra della domanda, skill `/handoff` |
 | `src/mascot/` | La mascotte in C#: disegno, riconoscimento dell'attività, finestra trasparente |
 | `tools/` | Demo con dati inventati e generatore delle immagini di questa pagina |
 
@@ -96,7 +131,7 @@ Per provarla senza installarla ed eseguire i test:
 
 ```
 node tools/demo.mjs it
-node --test test/hud.test.mjs
+node --test test/hud.test.mjs test/handoff.test.mjs
 test\mascot-test.cmd
 ```
 

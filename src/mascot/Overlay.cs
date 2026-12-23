@@ -105,6 +105,7 @@ static class Program {
 
     var face = new Mascot(pid); ActivityLog log = null; string logSid = ""; IntPtr win = IntPtr.Zero, ownerWin = IntPtr.Zero, dc = W.CreateCompatibleDC(IntPtr.Zero), bmp = IntPtr.Zero, old = IntPtr.Zero;
     Bitmap img = null; Graphics gr = null; int bw = 0, bh = 0; bool shown = false;
+    var res = new Resources(pid); string resFile = Path.Combine(cache, "resources-" + pid + ".json"); double nextRes = 0;
     var clock = Stopwatch.StartNew(); double last = 0, nextLook = 0, nextRead = 0, mouseUntil = 0; var lastMouse = new W.PT(); int bad = 0, hidden = 0;
     while (true) {
       double now = clock.Elapsed.TotalSeconds;
@@ -127,6 +128,10 @@ static class Program {
         }
         double v; if (sid != "" && double.TryParse(Field(ReadAll(Path.Combine(cache, "mood-" + Regex.Replace(sid, "[^A-Za-z0-9_-]", "_") + ".json")), "risk"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) face.Risk = v;
         try { File.WriteAllText(alive, "{\"at\":" + (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds + "}"); } catch { }
+      }
+      if (now >= nextRes) { // CPU and RAM for the HUD
+        nextRes = now + 2;
+        try { res.Sample(); if (res.Ready) File.WriteAllText(resFile, res.Json()); } catch { }
       }
       W.MSG m; while (W.PeekMessageW(out m, IntPtr.Zero, 0, 0, 1)) W.DispatchMessageW(ref m);
       bool see = found && term != IntPtr.Zero && !W.IsIconic(term) && W.IsWindowVisible(term);
@@ -159,7 +164,7 @@ static class Program {
       // 30 fps while the terminal is the active window, 10 otherwise
       double left = (front ? .033 : .1) - (clock.Elapsed.TotalSeconds - now); Thread.Sleep((int)Math.Max(1, left * 1000));
     }
-    try { File.Delete(alive); } catch { }
+    try { File.Delete(alive); File.Delete(resFile); } catch { }
     GC.KeepAlive(mutex); return 0;
   }
 
